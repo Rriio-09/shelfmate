@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Student Login | ShelfMate{% endblock %}
+{% block shell_subtitle %}Student access for browsing, requests, returns, and due-date tracking.{% endblock %}
+
+{% block shell_actions %}
+<a href="{{ url_for('main.welcome') }}" class="shell-link">Home</a>
+<a href="{{ url_for('auth.register') }}" class="rounded-full bg-sand px-4 py-2 text-sm font-semibold text-ink transition hover:bg-amber-200">Register</a>
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+    <div class="dark-glass rounded-[32px] border border-white/10 px-6 py-8 text-white shadow-glow sm:px-8">
+        <p class="font-mono text-xs uppercase tracking-[0.3em] text-sand">Student Portal</p>
+        <h1 class="mt-4 font-display text-4xl font-bold">Log in to manage your library account.</h1>
+        <p class="mt-4 text-sm leading-7 text-slate-300 sm:text-base">
+            View available books, place requests, track current issues, and stay on top of returns from your phone, tablet, or laptop.
+        </p>
+        <div class="mt-8 space-y-3 text-sm text-slate-200">
+            <div class="rounded-2xl border border-white/10 bg-white/10 px-4 py-3">Browse live availability</div>
+            <div class="rounded-2xl border border-white/10 bg-white/10 px-4 py-3">Request books with due dates</div>
+            <div class="rounded-2xl border border-white/10 bg-white/10 px-4 py-3">Track pending returns and history</div>
+        </div>
+    </div>
+
+    <div class="glass-panel rounded-[32px] border border-white/60 p-6 shadow-glow sm:p-8">
+        <h2 class="font-display text-3xl font-bold text-ink">Student Login</h2>
+        <p class="mt-2 text-sm text-slate-600">Use your approved student account credentials.</p>
+        <form method="POST" action="{{ url_for('auth.login') }}" class="mt-8 space-y-5">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label for="email" class="mb-2 block text-sm font-semibold text-slate-700">Email</label>
+                <input id="email" type="email" name="email" required class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-100" placeholder="student@example.com">
+            </div>
+            <div>
+                <label for="password" class="mb-2 block text-sm font-semibold text-slate-700">Password</label>
+                <input id="password" type="password" name="password" required class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-100" placeholder="Enter your password">
+            </div>
+<button type="submit" class="btn-core btn-primary w-full rounded-2xl px-4 py-3 text-sm">Log In</button>
+        </form>
+        <p class="mt-6 text-sm text-slate-600">New student? <a href="{{ url_for('auth.register') }}" class="font-semibold text-teal-700 hover:text-teal-800">Create an account</a></p>
+    </div>
+</div>
+{% endblock %}

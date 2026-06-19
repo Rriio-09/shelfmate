@@ -1,0 +1,10 @@
+.env
+.idea/
+.pytest_cache/
+__pycache__/
+instance/
+logs/
+migrations/__pycache__/
+venv/
+*.log
+*.pyc

@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard | ShelfMate{% endblock %}
+{% block shell_subtitle %}Borrowing, requests, and return tracking in one responsive student workspace.{% endblock %}
+
+{% block shell_actions %}
+<a href="{{ url_for('student.dashboard') }}" class="shell-link">Dashboard</a>
+<form method="POST" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="shell-danger">Logout</button>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-7">
+    <section class="grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
+        <div class="dark-glass rounded-[32px] border border-white/10 px-6 py-8 text-white shadow-glow sm:px-8">
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-center">
+                <img src="{{ url_for('static', filename=student.image_path) }}" alt="{{ student.name }}" class="h-28 w-28 rounded-full border border-white/10 object-cover shadow-lg">
+                <div class="flex-1">
+                    <p class="font-mono text-xs uppercase tracking-[0.3em] text-sand">Student Profile</p>
+                    <h1 class="mt-4 font-display text-4xl font-bold">{{ student.name }}</h1>
+                </div>
+            </div>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+                <div class="rounded-2xl border border-white/10 bg-white/10 p-4">
+                    <p class="text-xs uppercase tracking-[0.2em] text-slate-300">USN</p>
+                    <p class="mt-2 text-lg font-semibold">{{ student.usn }}</p>
+                </div>
+                <div class="rounded-2xl border border-white/10 bg-white/10 p-4">
+                    <p class="text-xs uppercase tracking-[0.2em] text-slate-300">Department</p>
+                    <p class="mt-2 text-lg font-semibold">{{ student.department }}</p>
+                </div>
+                <div class="rounded-2xl border border-white/10 bg-white/10 p-4">
+                    <p class="text-xs uppercase tracking-[0.2em] text-slate-300">Section</p>
+                    <p class="mt-2 text-lg font-semibold">{{ student.section }}</p>
+                </div>
+                <div class="rounded-2xl border border-white/10 bg-white/10 p-4">
+                    <p class="text-xs uppercase tracking-[0.2em] text-slate-300">Academic</p>
+                    <p class="mt-2 text-lg font-semibold">{{ student.academic_label }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-panel rounded-[32px] border border-white/60 p-6 shadow-glow sm:p-8">
+            <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                    <p class="section-label text-xs text-orange-600">Catalog Search</p>
+                    <h2 class="mt-3 font-display text-3xl font-bold text-ink">Available books</h2>
+                </div>
+                <form method="GET" action="{{ url_for('student.dashboard') }}" class="grid w-full gap-3 md:grid-cols-4 lg:max-w-4xl">
+                    <input type="text" name="search" value="{{ search }}" class="field-input rounded-2xl border px-4 py-3 text-sm outline-none transition focus:border-orange-500 focus:ring-4 focus:ring-orange-100" placeholder="Search title, author, subject">
+                    <select name="department" class="field-select rounded-2xl border px-4 py-3 text-sm outline-none transition focus:border-orange-500 focus:ring-4 focus:ring-orange-100">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept }}" {% if department == dept %}selected{% endif %}>{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="sort" class="field-select rounded-2xl border px-4 py-3 text-sm outline-none transition focus:border-orange-500 focus:ring-4 focus:ring-orange-100">
+                        <option value="title" {% if sort == 'title' %}selected{% endif %}>Sort by Title</option>
+                        <option value="author" {% if sort == 'author' %}selected{% endif %}>Sort by Author</option>
+                        <option value="subject" {% if sort == 'subject' %}selected{% endif %}>Sort by Subject</option>
+                        <option value="department" {% if sort == 'department' %}selected{% endif %}>Sort by Department</option>
+                        <option value="availability" {% if sort == 'availability' %}selected{% endif %}>Sort by Availability</option>
+                    </select>
+                    <button type="submit" class="btn-core btn-primary rounded-2xl px-4 py-3 text-sm">Apply</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="glass-panel rounded-[32px] border border-white/60 p-6 shadow-glow sm:p-8">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+                <p class="section-label text-xs text-orange-600">Profile Update</p>
+                <h2 class="mt-3 font-display text-3xl font-bold text-ink">Request profile changes</h2>
+                <p class="mt-2 text-sm text-slate-600">Image, contact number, and section updates require admin approval before they go live.</p>
+            </div>
+            {% if latest_update_request %}
+            <div class="rounded-2xl px-4 py-3 text-sm font-semibold {% if latest_update_request.status == 'pending' %}bg-amber-50 text-amber-700{% elif latest_update_request.status == 'approved' %}bg-emerald-50 text-emerald-700{% else %}bg-rose-50 text-rose-700{% endif %}">
+                Latest request: {{ latest_update_request.status|title }}
+            </div>
+            {% endif %}
+        </div>
+        <form method="POST" action="{{ url_for('student.request_profile_update') }}" enctype="multipart/form-data" class="mt-6 grid gap-4 md:grid-cols-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label class="mb-2 block text-sm font-semibold text-slate-700">Updated Contact</label>
+                <input type="text" name="contact" class="field-input w-full rounded-2xl border px-4 py-3 text-sm outline-none transition focus:border-orange-500 focus:ring-4 focus:ring-orange-100" placeholder="{{ student.contact or 'New contact number' }}">
+            </div>
+            <div>
+                <label class="mb-2 block text-sm font-semibold text-slate-700">Updated Section</label>
+                <input type="text" name="section" class="field-input w-full rounded-2xl border px-4 py-3 text-sm outline-none transition focus:border-orange-500 focus:ring-4 focus:ring-orange-100" placeholder="{{ student.section or 'New section' }}">
+            </div>
+            <div>
+                <label class="mb-2 block text-sm font-semibold text-slate-700">New Profile Image</label>
+                <input type="file" name="profile_image" accept="image/*" class="w-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-600 outline-none transition focus:border-orange-500 focus:ring-4 focus:ring-orange-100">
+            </div>
+            <div class="md:col-span-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-xs text-slate-500">Leave fields empty if you do not want to change them. Only one pending request is allowed at a time.</p>
+                <button type="submit" class="btn-core btn-primary rounded-2xl px-4 py-3 text-sm">Send Update Request</button>
+            </div>
+        </form>
+        {% if latest_update_request and latest_update_request.admin_note %}
+        <p class="mt-3 text-sm text-slate-500">Admin note: {{ latest_update_request.admin_note }}</p>
+        {% endif %}
+    </section>
+
+    <section class="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+        {% for book in books %}
+        <article class="flex h-full flex-col rounded-[28px] border p-5 shadow-glow {% if book.available_copies > 0 %}glass-panel border-white/60{% else %}border-rose-200 bg-gradient-to-b from-rose-50 to-white{% endif %}">
+            <div class="overflow-hidden rounded-[24px] border border-slate-200 bg-slate-100">
+                <div class="flex h-64 items-center justify-center bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.95),_rgba(241,245,249,0.88))] p-4 lg:h-72">
+                    <img src="{{ url_for('static', filename=book.image_path) }}" alt="{{ book.title }}" class="h-full w-auto max-w-full rounded-[18px] object-contain shadow-[0_18px_40px_rgba(15,23,42,0.14)]">
+                </div>
+            </div>
+            <div class="mt-5 flex flex-1 flex-col">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="font-display text-2xl font-bold text-ink">{{ book.title }}</h3>
+                        <p class="mt-1 text-sm font-medium text-slate-600">{{ book.author }}</p>
+                    </div>
+                    <span class="rounded-full bg-slate-100 px-3 py-1 font-mono text-xs text-slate-600">Book {{ ((books_pagination.page - 1) * books_pagination.per_page) + loop.index }}</span>
+                </div>
+                <div class="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+                    <span class="rounded-full bg-orange-50 px-3 py-1 text-orange-700">{{ book.department }}</span>
+                    <span class="rounded-full bg-sky-50 px-3 py-1 text-sky-700">{{ book.subject }}</span>
+                </div>
+                <div class="mt-4 rounded-2xl px-4 py-3 {% if book.available_copies > 0 %}bg-slate-950 text-white{% else %}bg-rose-100 text-rose-700{% endif %}">
+                    <p class="text-xs uppercase tracking-[0.2em] {% if book.available_copies > 0 %}text-slate-300{% else %}text-rose-500{% endif %}">Available Copies</p>
+                    <p class="mt-2 text-2xl font-bold">{{ book.available_copies }}</p>
+                </div>
+                <div class="mt-5">
+                    {% if book.available_copies > 0 %}
+                    <form method="POST" action="{{ url_for('student.request_book') }}" class="space-y-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="book_id" value="{{ book.book_id }}">
+                        <input type="date" name="due_date" required class="field-input w-full rounded-2xl border px-4 py-3 text-sm outline-none transition focus:border-orange-500 focus:ring-4 focus:ring-orange-100">
+                        <button type="submit" class="btn-core btn-primary w-full rounded-2xl px-4 py-3 text-sm">Request Book</button>
+                    </form>
+                    {% else %}
+                    <div class="rounded-2xl bg-rose-600 px-4 py-3 text-center text-sm font-semibold text-white">Unavailable</div>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% else %}
+        <div class="glass-panel col-span-full rounded-[28px] border border-white/60 px-6 py-10 text-center text-slate-500 shadow-glow">
+            No books found.
+        </div>
+        {% endfor %}
+    </section>
+
+    {% if books_pagination.pages > 1 %}
+    <div class="flex flex-wrap justify-center gap-2">
+        {% for page_num in books_pagination.iter_pages() %}
+            {% if page_num %}
+            <a href="{{ url_for('student.dashboard', page=page_num, search=search, department=department, sort=sort) }}" class="rounded-xl px-4 py-2 text-sm font-semibold {% if page_num == books_pagination.page %}bg-orange-500 text-white{% else %}glass-panel text-slate-700{% endif %}">{{ page_num }}</a>
+            {% else %}
+            <span class="rounded-xl px-3 py-2 text-sm text-white/80">...</span>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="table-shell">
+        <div class="border-b border-slate-100 px-6 py-5">
+            <h2 class="font-display text-2xl font-bold text-ink">My transactions</h2>
+        </div>
+        <div class="table-scroll">
+            <table class="w-full min-w-full text-left text-sm">
+                <thead class="bg-slate-950 text-white">
+                    <tr>
+                        <th class="px-4 py-4 font-semibold">Txn ID</th>
+                        <th class="px-4 py-4 font-semibold">Book</th>
+                        <th class="px-4 py-4 font-semibold">Status</th>
+                        <th class="px-4 py-4 font-semibold">Issue</th>
+                        <th class="px-4 py-4 font-semibold">Due</th>
+                        <th class="px-4 py-4 font-semibold">Returned</th>
+                        <th class="px-4 py-4 font-semibold">Barcode</th>
+                        <th class="px-4 py-4 font-semibold">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    {% for txn in txns %}
+                    <tr class="align-top">
+                        <td class="px-4 py-4 font-mono text-xs">{{ txn.txn_id }}</td>
+                        <td class="px-4 py-4">
+                            <div class="flex items-center gap-3">
+                                <img src="{{ url_for('static', filename=txn.book.image_path) }}" alt="{{ txn.book.title }}" class="h-14 w-12 rounded-2xl border border-slate-200 object-cover">
+                                <div class="font-medium">{{ txn.book.title }}</div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-4">
+                            <div class="font-medium">{{ txn.status }}</div>
+                            {% if txn.is_overdue %}<div class="mt-1 text-xs font-semibold text-rose-600">Overdue</div>{% endif %}
+                            {% if txn.admin_note %}<div class="mt-1 text-xs text-slate-500">{{ txn.admin_note }}</div>{% endif %}
+                        </td>
+                        <td class="px-4 py-4">{{ txn.issue_date or '-' }}</td>
+                        <td class="px-4 py-4">{{ txn.due_date or '-' }}</td>
+                        <td class="px-4 py-4">{{ txn.returned_at or '-' }}</td>
+                        <td class="px-4 py-4 font-mono text-xs">{{ txn.barcode or '-' }}</td>
+                        <td class="px-4 py-4">
+                            {% if txn.status == "issued" %}
+                            <form method="POST" action="{{ url_for('student.request_return', txn_id=txn.txn_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn-core rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-100">Request Return</button>
+                            </form>
+                            {% elif txn.status == "return_requested" %}
+                            <span class="text-xs font-medium text-sky-600">Awaiting admin</span>
+                            {% elif txn.status == "returned" %}
+                            <span class="text-xs font-medium text-emerald-600">Returned</span>
+                            {% elif txn.status == "rejected" %}
+                            <span class="text-xs font-medium text-rose-600">Rejected</span>
+                            {% else %}
+                            <span class="text-xs text-slate-400">No action</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">No transactions yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
