@@ -10,9 +10,20 @@ load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent
 
 
+def get_database_uri():
+    uri = (
+        os.getenv("DATABASE_URI")
+        or os.getenv("MYSQL_URL")
+        or os.getenv("MYSQL_PUBLIC_URL")
+    )
+    if uri and uri.startswith("mysql://"):
+        return uri.replace("mysql://", "mysql+pymysql://", 1)
+    return uri
+
+
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
-    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URI")
+    SQLALCHEMY_DATABASE_URI = get_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     LOG_DIR = os.getenv("LOG_DIR", str(BASE_DIR / "logs"))
